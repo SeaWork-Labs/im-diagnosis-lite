@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>资料卡</title>
+<style>
+  /* 简版资料包 · 390px 手机竖版（截图为 780px @2x）
+     配色：深蓝 #0470C0 + 青绿 #43A6AC */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 390px;
+    font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    background: #EEF3F7; color: #1B2A36; -webkit-font-smoothing: antialiased;
+  }
+  .card { background: #fff; }
+
+  /* ---- 头 ---- */
+  .hd {
+    background: linear-gradient(135deg, #0470C0 0%, #2E8AB8 55%, #43A6AC 100%);
+    color: #fff; padding: 22px 20px 20px;
+  }
+  .eyebrow {
+    display: inline-block; font-size: 11px; letter-spacing: .12em;
+    padding: 3px 9px; border-radius: 99px;
+    background: rgba(255,255,255,.20); margin-bottom: 11px;
+  }
+  .title { font-size: 24px; font-weight: 700; line-height: 1.28; letter-spacing: .01em; }
+  .subtitle { font-size: 13px; line-height: 1.72; margin-top: 9px; color: #E4F2F8; }
+
+  /* ---- 正文 ---- */
+  .bd { padding: 18px 16px 6px; }
+  .blk { margin-bottom: 17px; }
+  .blk-t {
+    font-size: 14px; font-weight: 700; color: #0470C0;
+    padding-left: 9px; border-left: 3px solid #43A6AC;
+    margin-bottom: 10px; line-height: 1.35;
+  }
+
+  /* 表：每行一张小卡，窄屏也能读 */
+  .tbl { border-radius: 10px; overflow: hidden; border: 1px solid #E2EBF1; }
+  .th {
+    display: flex; background: #F2F8FB; border-bottom: 1px solid #E2EBF1;
+  }
+  .th span {
+    flex: 1; font-size: 11.5px; font-weight: 700; color: #0470C0;
+    padding: 8px 7px; text-align: center; line-height: 1.4;
+  }
+  .th span:first-child { flex: 0 0 84px; text-align: left; }
+  .tr { display: flex; border-bottom: 1px solid #EEF3F7; }
+  .tr:last-child { border-bottom: 0; }
+  .tr:nth-child(even) { background: #FBFDFE; }
+  .tr span {
+    flex: 1; font-size: 11.5px; line-height: 1.62; color: #33475A;
+    padding: 9px 7px; text-align: center;
+  }
+  .tr span:first-child {
+    flex: 0 0 84px; text-align: left; font-weight: 700; color: #1B2A36;
+  }
+
+  /* 要点列表 */
+  .pts { list-style: none; }
+  .pts li {
+    position: relative; font-size: 12.5px; line-height: 1.75; color: #33475A;
+    padding-left: 17px; margin-bottom: 7px;
+  }
+  .pts li::before {
+    content: ""; position: absolute; left: 3px; top: 8px;
+    width: 6px; height: 6px; border-radius: 50%; background: #43A6AC;
+  }
+
+  /* ---- 尾 ---- */
+  .ft { padding: 2px 16px 20px; }
+  .tip {
+    background: #F4FAF8; border: 1px solid #CDE8E2; border-left: 3px solid #43A6AC;
+    border-radius: 9px; padding: 12px 13px;
+    font-size: 12.5px; line-height: 1.76; color: #24424A;
+  }
+  .tip b { color: #0470C0; }
+  .sign {
+    margin-top: 14px; padding-top: 12px; border-top: 1px dashed #DCE6ED;
+    font-size: 11.5px; color: #7B8E9C; display: flex; justify-content: space-between;
+  }
+  .sign .brand { color: #43A6AC; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div class="hd">
+    <div class="eyebrow" data-field="eyebrow">给您的资料</div>
+    <div class="title" data-field="title">标题</div>
+    <div class="subtitle" data-field="subtitle">一句给客户的理由</div>
+  </div>
+
+  <div class="bd">
+    <div data-field="blocks"></div>
+  </div>
+
+  <div class="ft">
+    <div class="tip" data-field="tip">下一步一句话</div>
+    <div class="sign">
+      <span data-field="sign">小田 · 贝壳找房</span>
+      <span class="brand" data-field="brand">ML 客户陪跑</span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

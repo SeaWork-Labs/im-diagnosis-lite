@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>IM 线上聊天诊断报告 · 三段会话</title>
+<style>
+  :root{
+    --ink:#0E3A3F;
+    --ink-2:#3D6467;
+    --ink-3:#7C9E9C;
+    --teal:#00A0AE;
+    --teal-l:#01B6BD;
+    --teal-d:#00868F;
+    --green:#02AB9E;
+    --green-l:#35C4AE;
+    --grn-d:#058E80;
+    --wash:#EDF9F6;
+    --line:#D4EDE7;
+    --paper:#FFFFFF;
+    --brick:#C8553D;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:#E6F4F0;}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",-apple-system,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  .page{
+    width:210mm;
+    margin:8mm auto;
+    background:var(--paper);
+    box-shadow:0 4px 24px rgba(0,160,174,.13);
+    padding:12mm 13mm 9mm;
+    display:flex; flex-direction:column;
+  }
+
+  /* ---------- 页头 ---------- */
+  .head{
+    background:linear-gradient(105deg,#00919E 0%,var(--teal-l) 40%,var(--green) 76%,var(--green-l) 100%);
+    border-radius:4mm;
+    padding:6mm 7mm;
+    color:#fff;
+    margin-bottom:6mm;
+  }
+  .head h1{font-size:5.4mm; font-weight:700; letter-spacing:.3mm;}
+  .head .who{font-size:3mm; opacity:.9; font-weight:400; margin-bottom:1.6mm;}
+  .head .who b{font-size:3.6mm; font-weight:700; opacity:1;}
+  .head .sub{font-size:3.1mm; opacity:.85; margin-top:1.6mm; font-weight:400;}
+  .head .row{display:flex; justify-content:space-between; align-items:flex-end;}
+  .head .date{font-size:2.9mm; opacity:.8; font-weight:400;}
+
+  /* ---------- 区块 ---------- */
+  .sec{margin-bottom:6mm;}
+  .sec-t{
+    display:flex; align-items:center; gap:2.2mm;
+    font-size:3.7mm; font-weight:700; color:var(--teal-d);
+    padding-bottom:1.6mm; border-bottom:1px solid var(--line); margin-bottom:2.9mm;
+  }
+  .sec-t .no{
+    width:5.6mm; height:5.6mm; border-radius:50%; flex:none;
+    background:linear-gradient(135deg,var(--teal),var(--green));
+    color:#fff; font-size:3mm; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .sec-t .note{margin-left:auto; font-size:2.7mm; font-weight:400; color:var(--ink-3);}
+
+  /* ---------- 总览表 ---------- */
+  .tbl{width:100%; border-collapse:collapse; font-size:3mm;}
+  .tbl th{
+    background:var(--wash); color:var(--teal-d); font-weight:700; text-align:left;
+    padding:2.2mm 2.6mm; border-bottom:1px solid var(--line); font-size:2.75mm;
+  }
+  .tbl td{padding:2.5mm 2.6mm; border-bottom:1px solid var(--line); color:var(--ink-2); vertical-align:top; line-height:1.55;}
+  .tbl td b{color:var(--ink);}
+  .tbl tr:last-child td{border-bottom:none;}
+  .tbl .sc{font-size:3.8mm; font-weight:700; color:var(--teal-d); white-space:nowrap;}
+  .tbl .sc small{font-size:2.3mm; color:var(--ink-3); font-weight:400;}
+  .badge{display:inline-block; font-size:2.5mm; font-weight:700; padding:.6mm 1.8mm; border-radius:1.2mm; background:#EAF7F4; color:var(--teal-d);}
+  .badge.brk{background:#fff; border:.3mm solid var(--teal);}
+
+  /* ---------- 会话元信息 ---------- */
+  .meta{
+    display:flex; flex-wrap:wrap; gap:1.6mm 5mm;
+    font-size:2.8mm; color:var(--ink-2);
+    background:var(--wash); border-radius:2mm; padding:2.6mm 3.4mm; margin-bottom:3.2mm;
+  }
+  .meta span b{color:var(--ink); font-weight:700;}
+
+  /* ---------- 对话回放 ---------- */
+  .cap{font-size:2.8mm; font-weight:700; color:var(--teal-d); margin-bottom:1.8mm;}
+  .dlg{display:flex; flex-direction:column; gap:1.3mm; margin-bottom:3.4mm;}
+  .dl{display:flex; gap:2.4mm; font-size:2.85mm; line-height:1.55;}
+  .dl .t{flex:none; width:16mm; color:var(--ink-3); font-size:2.45mm; padding-top:.35mm;}
+  .dl .w{flex:none; width:11mm; font-weight:700; font-size:2.6mm; padding-top:.2mm;}
+  .dl.c .w{color:var(--brick);}
+  .dl.a .w{color:var(--grn-d);}
+  .dl .s{color:var(--ink-2);}
+  .dl.c .s{color:var(--ink); font-weight:500;}
+  .dl.hl{background:#FFF7F2; border-left:.8mm solid #E8A08C; border-radius:0 1.4mm 1.4mm 0; padding:1.4mm 2.2mm;}
+  .dl.gap{opacity:.85; font-size:2.75mm;}
+  .dl.gap .s{font-style:normal; color:var(--ink-3);}
+
+  /* ---------- 四力得分 ---------- */
+  .pwr{display:flex; flex-direction:column; gap:2.6mm;}
+  .pwr-i{display:grid; grid-template-columns:26mm 1fr 13mm; align-items:center; gap:3mm;}
+  .pwr-n{font-size:3.2mm; font-weight:600; color:var(--ink);}
+  .pwr-n span{display:block; font-size:2.5mm; font-weight:400; color:var(--ink-3); margin-top:.4mm;}
+  .bar{height:2.6mm; background:var(--wash); border-radius:2mm; overflow:hidden;}
+  .bar i{display:block; height:100%; border-radius:2mm; background:linear-gradient(90deg,var(--teal-l),var(--green-l));}
+  .bar i.low{background:linear-gradient(90deg,#F0B39E,#E08A6C);}
+  .pwr-s{font-size:3.4mm; font-weight:700; color:var(--grn-d); text-align:right;}
+  .pwr-s small{font-size:2.3mm; color:var(--ink-3); font-weight:400;}
+  .pwr-ev{grid-column:2 / 4; font-size:2.7mm; color:var(--ink-2); margin-top:.6mm; padding-left:.5mm;}
+  .pwr-ev::before{content:"证据 "; color:var(--teal-d); font-weight:600;}
+  .total{
+    margin-top:3.4mm; padding:2.8mm 4mm; border-radius:2mm;
+    background:var(--wash); display:flex; align-items:center; gap:3mm;
+  }
+  .total b{font-size:4.4mm; color:var(--teal-d); flex:none;}
+  .total b small{font-size:2.6mm; color:var(--ink-3); font-weight:400;}
+  .total p{font-size:2.8mm; color:var(--ink-2); line-height:1.5;}
+  .total p b{font-size:2.8mm; color:var(--teal-d);}
+
+  /* ---------- 归因卡片 ---------- */
+  .card{border-radius:3mm; padding:4mm 4.6mm 4.2mm; border-left:1.2mm solid var(--green); background:var(--wash);}
+  .card .tag{
+    display:inline-block; font-size:2.6mm; font-weight:700; color:#fff;
+    background:linear-gradient(135deg,var(--teal),var(--green));
+    padding:.9mm 2.4mm; border-radius:1.4mm; margin-bottom:2.6mm;
+  }
+  .card p{font-size:3.15mm; line-height:1.72; color:var(--ink);}
+  .card p b{color:var(--teal-d);}
+  .card p em{font-style:normal; background:linear-gradient(transparent 62%, #B9E8DD 62%); font-weight:600;}
+  .card .tag-step{background:var(--teal-d); margin-right:1.8mm;}
+
+  /* ---------- 建议 ---------- */
+  .logic{
+    font-size:2.95mm; line-height:1.62; color:var(--ink-2);
+    background:var(--wash); border-left:.9mm solid var(--green);
+    border-radius:0 2mm 2mm 0; padding:2.6mm 3.4mm; margin:3mm 0;
+  }
+  .logic b{color:var(--teal-d);}
+  .chain{display:flex; align-items:center; flex-wrap:nowrap; gap:1.1mm; margin-bottom:1mm;}
+  /* 五环同色 + 只突出没做到的那环（2026-10-08 用户定，与原模板一致）。
+     用户原话：「12345 都是一样的颜色，哪一步如果没有做到的话就突出显示」。 */
+  .chain .ch{
+    font-size:2.55mm; font-weight:600; white-space:nowrap; flex:none;
+    padding:.85mm 1.9mm; border-radius:1.4mm;
+    background:#EAF5F3; color:var(--teal-d); border:1px solid #CDE6E2;
+  }
+  .chain .ch.is-hit{
+    background:var(--teal-d); color:#fff;
+    border:.4mm solid var(--teal-d); font-weight:700;
+    box-shadow:0 0 0 .8mm rgba(0,160,174,.16), 0 .8mm 1.6mm rgba(0,134,143,.28);
+    transform:scale(1.06);
+  }
+  .chain .ch.is-weak{background:#DFF4F1; color:var(--teal-d); border:.3mm dashed var(--teal); font-weight:600;}
+  .chain .ar{color:var(--ink-3); font-size:2.4mm; flex:none;}
+  .quote{
+    background:#fff; border:1px solid var(--line); border-left:.9mm solid var(--teal);
+    border-radius:0 2mm 2mm 0; padding:3.2mm 3.8mm;
+    font-size:3.15mm; line-height:1.75; color:var(--ink);
+  }
+  .quote::before{
+    content:"可直接发送"; display:block;
+    font-size:2.5mm; font-weight:700; color:var(--teal-d);
+    letter-spacing:.4mm; margin-bottom:1.6mm;
+  }
+  .quote u{text-decoration:none; color:var(--brick); font-weight:600;}
+  .steps{margin-top:3.4mm; display:flex; flex-direction:column; gap:1.9mm;}
+  .st{display:flex; gap:2.6mm; font-size:3mm; line-height:1.6; color:var(--ink-2);}
+  .st .k{flex:none; width:15mm; font-size:2.7mm; font-weight:700; color:var(--grn-d);}
+  .st .v b{color:var(--ink);}
+  .st .v i{font-style:normal; color:var(--ink-3); font-size:2.7mm;}
+  .hl2{background:#FFF7F2; border-radius:1.4mm; padding:2.6mm 3.4mm; margin-top:3mm; border-left:.9mm solid #E8A08C;}
+  .hl2 .h{font-size:2.9mm; font-weight:700; color:var(--brick); margin-bottom:1.2mm;}
+  .hl2 p{font-size:2.9mm; line-height:1.62; color:var(--ink-2);}
+  .hl2 p b{color:var(--ink);}
+
+  /* ---------- 共性问题 ---------- */
+  .finds{display:flex; flex-direction:column; gap:2.6mm;}
+  .find{background:var(--wash); border-left:1.2mm solid var(--green); border-radius:0 2mm 2mm 0; padding:3mm 3.6mm;}
+  .find .h{font-size:3.1mm; font-weight:700; color:var(--teal-d); margin-bottom:1.2mm;}
+  .find p{font-size:2.95mm; line-height:1.68; color:var(--ink-2);}
+  .find p b{color:var(--ink);}
+  .find.warn{background:#FFF7F2; border-left-color:#E8A08C;}
+  .find.warn .h{color:var(--brick);}
+
+  .foot{
+    margin-top:auto; padding-top:3mm; border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:center; gap:6mm;
+    font-size:2.6mm; color:var(--ink-3); line-height:1.5;
+  }
+  .foot .chk b{color:var(--teal-d); font-weight:600;}
+
+  @page{ size:A4 portrait; margin:0; }
+  @media print{
+    html,body{background:#fff;}
+    .page{margin:0; box-shadow:none; width:210mm; min-height:0; height:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ============ 页头 ============ -->
+  <div class="head">
+    <div class="row">
+      <div>
+        <div class="who">本次诊断范围 · <b>3 段会话 / 客户截图</b></div>
+        <h1>线上聊天诊断报告</h1>
+        <div class="sub">贝壳 Link 截图 · 三段全部是「客户抛出明确信号，经纪人没接住」</div>
+      </div>
+      <div class="date">2026-09-14</div>
+    </div>
+  </div>
+
+  <!-- ============ 总览 ============ -->
+  <div class="sec">
+    <div class="sec-t"><span class="no">0</span>总览<span class="note">四力综合 · 断点 · 结论</span></div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width:32mm">会话</th>
+          <th style="width:15mm">综合</th>
+          <th style="width:34mm">断在哪一环</th>
+          <th>一句话结论</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>保利漫月山套三进</b><br>8/10–8/12 · 客户问楼层 4 次</td>
+          <td class="sc">3.0<small>/10</small></td>
+          <td><span class="badge brk">①响应破冰</span> <span class="badge brk">④转化加私</span></td>
+          <td>客户 4 次追问同一个数字（楼层），你 4 次没答，最后把加企微当成给答案的前提。</td>
+        </tr>
+        <tr>
+          <td><b>金沙岁月 75 万</b><br>9/10 · 客户主动要户型报告</td>
+          <td class="sc">4.0<small>/10</small></td>
+          <td><span class="badge brk">②专业呈现</span></td>
+          <td>1 秒响应、东西也给对了，但给的是一张贝壳原图，没有一句你的判断，对话就停在这。</td>
+        </tr>
+        <tr>
+          <td><b>18****76（榕御）</b><br>9/8 12 分钟内 · 客户要 3 房</td>
+          <td class="sc">3.8<small>/10</small></td>
+          <td><span class="badge brk">②专业呈现</span> <span class="badge brk">③④顺序反</span></td>
+          <td>把客户的两个强信号当异议去攻克，加微卡片排在最前，最后自己把房源否掉还没给替代。</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="total">
+      <b>3.6<small> / 10</small></b>
+      <p>三段平均，<b>专业稳定力</b>是唯一三段全部不及格的一项（2 / 3 / 4）——都没给出贝壳之外的信息。</p>
+    </div>
+  </div>
+
+  <!-- ============ 会话 1 ============ -->
+  <div class="sec">
+    <div class="sec-t"><span class="no">1</span>会话一 · 保利漫月山套三进<span class="note">四力 3.0 / 10</span></div>
+
+    <div class="meta">
+      <span>来源：<b>贝壳 Link 进线</b></span>
+      <span>时间：<b>8/10 – 8/12（跨 3 天）</b></span>
+      <span>客户发言：<b>6 条</b></span>
+      <span>结束状态：<b>客户第 4 次追问楼层后不再回</b></span>
+    </div>
+
+    <div class="cap">关键原文（按时间顺序）</div>
+    <div class="dlg">
+      <div class="dl gap"><span class="t">8/10 前</span><span class="w">系统</span><span class="s">《温馨提示：专属服务通知》— 系统推荐「郭勇志」为该片区金牌房产顾问</span></div>
+      <div class="dl c"><span class="t"></span><span class="w">客户</span><span class="s">这个是？ ／ 几号楼哪个楼层呀 ／ <b>我对数字有要求</b></span></div>
+      <div class="dl hl"><span class="t">8/10 11:57</span><span class="w">你</span><span class="s">不好意思 ／ 刚才在通电话<span class="gap"> ← 道歉了，但楼层没答</span></span></div>
+      <div class="dl hl"><span class="t">8/12 21:35</span><span class="w">你</span><span class="s">房源卡（颐灏海怡名都 3室2厅 167.04㎡ 南 600万）／ 房东急售，还能谈价<span class="gap"> ← 客户问楼层，你推了一套新房源</span></span></div>
+      <div class="dl c"><span class="t"></span><span class="w">客户</span><span class="s">几楼呀 怎么还可以看海 ／ 几楼 ／ <b>几楼呢</b></span></div>
+      <div class="dl hl"><span class="t"></span><span class="w">你</span><span class="s">对的，可以看海 ／ 详细地址，我这上面不能说，有限制 ／ 您可以加我企业微信，我发给您 ／ 希望您理解</span></div>
+      <div class="dl gap"><span class="t">结果</span><span class="w">—</span><span class="s">客户不再回复</span></div>
+    </div>
+    <div class="hl2">
+      <div class="h">最刺眼的一处</div>
+      <p>客户把话说到了「<b>我对数字有要求</b>」——这是客户主动交代沟通偏好，比任何提问都值钱。你的下一句是「对的，可以看海」。<b>他要数字，你回了一句风景。</b></p>
+    </div>
+
+    <div class="sec-t" style="margin-top:5mm"><span class="no">①</span>四力得分<span class="note">每维 10 分</span></div>
+    <div class="pwr">
+      <div class="pwr-i">
+        <div class="pwr-n">认知洞察力<span>倾听洞察，识别痛点</span></div>
+        <div class="bar"><i class="low" style="width:30%"></i></div>
+        <div class="pwr-s">3<small>/10</small></div>
+        <div class="pwr-ev">客户"我对数字有要求"，你答"可以看海"</div>
+      </div>
+      <div class="pwr-i">
+        <div class="pwr-n">共情锚定力<span>尊重接纳，认可同理</span></div>
+        <div class="bar"><i class="low" style="width:40%"></i></div>
+        <div class="pwr-s">4<small>/10</small></div>
+        <div class="pwr-ev">"希望您理解"——把你的难处交给客户消化</div>
+      </div>
+      <div class="pwr-i">
+        <div class="pwr-n">专业稳定力<span>专业呈现，分享表达</span></div>
+        <div class="bar"><i class="low" style="width:20%"></i></div>
+        <div class="pwr-s">2<small>/10</small></div>
+        <div class="pwr-ev">楼层贝壳可见，你说"上面不能说，有限制"</div>
+      </div>
+      <div class="pwr-i">
+        <div class="pwr-n">交互引导力<span>引导话题，对话可持续</span></div>
+        <div class="bar"><i class="low" style="width:30%"></i></div>
+        <div class="pwr-s">3<small>/10</small></div>
+        <div class="pwr-ev">客户第 4 次问"几楼呢"，你只回"加我企微"</div>
+      </div>
+    </div>
+
+    <div class="sec-t" style="margin-top:5mm"><span class="no">②</span>归因 · 客户为什么不回了</div>
+    <div class="card">
+      <span class="tag tag-step">① 响应破冰 + ④ 转化加私</span>
+      <span class="tag">策略问题</span>
+      <p>客户 4 次追问同一个数字（楼层），你 4 次回避。楼层在贝壳上是公开的，「上面不能说」站不住——这句一出口，他就认定你不想给。随后你把加企微当条件，<em>本该「先给后要」变成了「先要后给」</em>，客户第 4 次追问后沉默了。</p>
+    </div>
+
+    <div class="sec-t" style="margin-top:5mm"><span class="no">③</span>建议<span class="note">按课件五步法</span></div>
+    <div class="chain">
+      <span class="ch">①响应破冰</span><span class="ar">→</span>
+      <span class="ch">②专业呈现</span><span class="ar">→</span>
+      <span class="ch">③挖掘需求</span><span class="ar">→</span>
+      <span class="ch is-hit">④转化加私</span><span class="ar">→</span>
+      <span class="ch">⑤持续复聊</span>
+    </div>
+    <div class="logic">先答客户问的那个数字 → 再补一句他查不到的增量 → 顺口了解购房背景 → <b>加了价值才加私</b> → 没加上也持续复聊。<b>本段断在①和④：先把楼层给他，加私放在给完之后。</b></div>
+    <div class="quote">让您等了两天，先补您最想要的答案：这套在 <u>【填实际楼层】</u>楼。楼层贝壳上本来就能看到，是我绕了，抱歉。<br>真正值得说一句的是视野——<u>【写清楚哪一层以上越过前面的遮挡、哪一层开始能看到海】</u>，这个贝壳上不写，我在现场看过。我把这栋楼各层的实际视野整理成一张图发您，您先对着挑。您主要是冲着海景来的，还是楼层低一点也能接受？</div>
+    <div class="steps">
+      <div class="st"><div class="k">今天</div><div class="v" data-field="step1">直接回楼层 + 一句现场视野判断 <i>→ 看他是否接着问价格</i></div></div>
+      <div class="st"><div class="k">他回话后</div><div class="v">再谈加私，理由是"把楼层视野对照图发您"，不是"看房"</div></div>
+      <div class="st"><div class="k">最该问</div><div class="v">您主要想要看海的视野，还是更看重楼层低？</div></div>
+      <div class="st"><div class="k">不要做</div><div class="v">不要再答"有局限"，也不要拿加微当前提</div></div>
+    </div>
+  </div>
+
+  <!-- ============ 会话 2 ============ -->
+  <div class="sec">
+    <div class="sec-t"><span class="no">2</span>会话二 · 金沙岁月 75 万<span class="note">四力 4.0 / 10</span></div>
+
+    <div class="meta">
+      <span>来源：<b>贝壳 Link</b></span>
+      <span>时间：<b>9/10 12:47</b></span>
+      <span>客户发言：<b>1 条 + 1 张房源卡</b></span>
+      <span>结束状态：<b>你发完户型图，客户未再说话</b></span>
+    </div>
+
+    <div class="cap">关键原文（按时间顺序）</div>
+    <div class="dlg">
+      <div class="dl c"><span class="t">12:47:07</span><span class="w">客户</span><span class="s"><b>我想查看该房源的完整户型报告</b> ＋ 房源卡（金沙岁月 3室1厅 东北 65.95㎡ 75万）</span></div>
+      <div class="dl hl"><span class="t">12:47:08</span><span class="w">你</span><span class="s">您好是该户型的解读报告 ＋ 户型图<span class="gap">（已读）← 1 秒响应，响应速度没问题</span></span></div>
+      <div class="dl gap"><span class="t">结果</span><span class="w">—</span><span class="s">客户未再发言</span></div>
+    </div>
+    <div class="hl2">
+      <div class="h">这一段其实只差一口气</div>
+      <p>这是三段里客户意向最明确的一条——他<b>主动索要</b>资料，不是被动等你推。你响应快、也给对了东西，问题只在：交付物是贝壳上已有的原图，<b>没有一句属于你的判断，也没留下"回你"的理由</b>。</p>
+    </div>
+
+    <div class="sec-t" style="margin-top:5mm"><span class="no">①</span>四力得分<span class="note">每维 10 分</span></div>
+    <div class="pwr">
+      <div class="pwr-i">
+        <div class="pwr-n">认知洞察力<span>倾听洞察，识别痛点</span></div>
+        <div class="bar"><i class="low" style="width:40%"></i></div>
+        <div class="pwr-s">4<small>/10</small></div>
+        <div class="pwr-ev">客户要"完整报告"，你发了一张原户型图</div>
+      </div>
+      <div class="pwr-i">
+        <div class="pwr-n">共情锚定力<span>尊重接纳，认可同理</span></div>
+        <div class="bar"><i style="width:50%"></i></div>
+        <div class="pwr-s">5<small>/10</small></div>
+        <div class="pwr-ev">秒回、态度没问题，但没一句接他的关切</div>
+      </div>
+      <div class="pwr-i">
+        <div class="pwr-n">专业稳定力<span>专业呈现，分享表达</span></div>
+        <div class="bar"><i class="low" style="width:30%"></i></div>
+        <div class="pwr-s">3<small>/10</small></div>
+        <div class="pwr-ev">图是贝壳原图，全程零判断、零增量</div>
+      </div>
+      <div class="pwr-i">
+        <div class="pwr-n">交互引导力<span>引导话题，对话可持续</span></div>
+        <div class="bar"><i class="low" style="width:40%"></i></div>
+        <div class="pwr-s">4<small>/10</small></div>
+        <div class="pwr-ev">发完就停，没反问、没留钩子</div>
+      </div>
+    </div>
+
+    <div class="sec-t" style="margin-top:5mm"><span class="no">②</span>归因 · 客户为什么不回了</div>
+    <div class="card">
+      <span class="tag tag-step">② 专业呈现（连带 ⑤ 持续复聊）</span>
+      <span class="tag">策略问题</span>
+      <p>客户主动要「完整户型报告」，是一次明确的高意向询盘，你 1 秒响应、也给对了东西，这两步没错。<em>问题在交付物本身</em>：一张贝壳上就能看到的原户型图，没有一句你的判断，也没留下回你的理由，对话自然终止。</p>
+    </div>
+
+    <div class="sec-t" style="margin-top:5mm"><span class="no">③</span>建议<span class="note">按课件五步法</span></div>
+    <div class="chain">
+      <span class="ch">①响应破冰</span><span class="ar">→</span>
+      <span class="ch is-hit">②专业呈现</span><span class="ar">→</span>
+      <span class="ch">③挖掘需求</span><span class="ar">→</span>
+      <span class="ch">④转化加私</span><span class="ar">→</span>
+      <span class="ch">⑤持续复聊</span>
+    </div>
+    <div class="logic">响应已经做到了，<b>缺的是资料后面那三句话</b>：这户型好在哪、坑在哪、适合谁住。资料是"物"，判断才是"你的价值"。判断给了，反问和复聊才有落点。</div>
+    <div class="quote">户型图您手上有了，我补三句图上看不出来的：<br>① 这套 65.95㎡ 做三室一厅，东北向——早上有光、下午不晒，代价是冬天偏冷、南向采光少，住惯朝南的会不适应；<br>② 图上最小的那间 <u>【填实际净宽】</u>米，放双人床基本要靠墙；<br>③ 同户型在卖的不止这一套，价格差主要差在楼层和装修，我这周把三套的对比整理出来。<br>您是打算一家三口当三房住，还是留一间做书房？</div>
+    <div class="steps">
+      <div class="st"><div class="k">今天</div><div class="v">补三句户型判断发过去 <i>→ 看他接哪一句</i></div></div>
+      <div class="st"><div class="k">他回话后</div><div class="v">主动补一份同户型成交对比，再自然过渡到加私</div></div>
+      <div class="st"><div class="k">最该问</div><div class="v">这套您是当三房住，还是留一间做书房？</div></div>
+      <div class="st"><div class="k">不要做</div><div class="v">不要再只发资料图，也不要问预算</div></div>
+    </div>
+  </div>
+
+  <!-- ============ 会话 3 ============ -->
+  <div class="sec">
+    <div class="sec-t"><span class="no">3</span>会话三 · 18****76（榕御 / 要 3 房）<span class="note">四力 3.8 / 10</span></div>
+
+    <div class="meta">
+      <span>来源：<b>贝壳 Link</b></span>
+      <span>时间：<b>9/8 11:41 – 11:53（12 分钟）</b></span>
+      <span>客户发言：<b>9 条</b></span>
+      <span>结束状态：<b>你说完"这套也不合适呀"后终止</b></span>
+    </div>
+
+    <div class="cap">关键原文（按时间顺序）</div>
+    <div class="dlg">
+      <div class="dl c"><span class="t">11:41:54</span><span class="w">客户</span><span class="s">几楼 ／ <b>价格很高</b></span></div>
+      <div class="dl hl"><span class="t">11:42:41</span><span class="w">你</span><span class="s">成交明细卡片（"添加企微，解锁更多房源细节"／"已发送该卡片，客户添加企微后即可查看"）<span class="gap"> ← 没给任何东西，先要一个动作</span></span></div>
+      <div class="dl a"><span class="t">11:42:52</span><span class="w">你</span><span class="s">15楼（已读）</span></div>
+      <div class="dl hl"><span class="t">11:44:05</span><span class="w">你</span><span class="s">是超出预算吗<span class="gap"> ← 踩红线：不问预算</span></span></div>
+      <div class="dl c"><span class="t">11:48:10</span><span class="w">客户</span><span class="s"><b>楼中楼不看 ／ 再低都不要🤣哈哈哈😂</b></span></div>
+      <div class="dl hl"><span class="t">11:48:28</span><span class="w">你</span><span class="s">为啥啊 ／ 楼中楼有什么缺点吗<span class="gap"> ← 客户给了排除项，你去质疑他的偏好</span></span></div>
+      <div class="dl c"><span class="t"></span><span class="w">客户</span><span class="s">不喜欢</span></div>
+      <div class="dl hl"><span class="t">11:48:44</span><span class="w">你</span><span class="s">了解一下 ／ 😂</span></div>
+      <div class="dl a"><span class="t">11:48:46</span><span class="w">你</span><span class="s">需要考虑到学区这一块吗</span></div>
+      <div class="dl c"><span class="t">11:49:38</span><span class="w">客户</span><span class="s">榕御，最低多少能谈</span></div>
+      <div class="dl hl"><span class="t">11:50:26</span><span class="w">你</span><span class="s">哪一套啊<span class="gap"> ← 客户就在同一段里说过房源</span></span></div>
+      <div class="dl c"><span class="t"></span><span class="w">客户</span><span class="s">上面聊天那套 ／ 4楼</span></div>
+      <div class="dl hl"><span class="t">11:51:18</span><span class="w">你</span><span class="s">目前没出过价<span class="gap"> ← 客户问底价，你把窗口关上了</span></span></div>
+      <div class="dl a"><span class="t">11:51:45</span><span class="w">你</span><span class="s">是要3房？ ／ 2房可不？</span></div>
+      <div class="dl c"><span class="t">11:51:48</span><span class="w">客户</span><span class="s">是的</span></div>
+      <div class="dl hl"><span class="t">11:52:46</span><span class="w">你</span><span class="s">4楼这套也是2房 ／ 如果你要3房，这套也不合适呀<span class="gap"> ← 自己把房源否掉，且没给替代</span></span></div>
+      <div class="dl gap"><span class="t">结果</span><span class="w">—</span><span class="s">对话终止</span></div>
+    </div>
+    <div class="hl2">
+      <div class="h">两个最好的信号，被当成两个异议</div>
+      <p>「价格很高」= 给我一个理由说服我；「楼中楼不看，再低都不要」= 直接帮你排除一批房源。<b>这两句都是客户送上门的信息，你一句去解释、一句去反驳</b>，还把自己的房源在结尾否掉了。</p>
+    </div>
+
+    <div class="sec-t" style="margin-top:5mm"><span class="no">①</span>四力得分<span class="note">每维 10 分</span></div>
+    <div class="pwr">
+      <div class="pwr-i">
+        <div class="pwr-n">认知洞察力<span>倾听洞察，识别痛点</span></div>
+        <div class="bar"><i class="low" style="width:30%"></i></div>
+        <div class="pwr-s">3<small>/10</small></div>
+        <div class="pwr-ev">客户"楼中楼不看"，你反问"有什么缺点吗"</div>
+      </div>
+      <div class="pwr-i">
+        <div class="pwr-n">共情锚定力<span>尊重接纳，认可同理</span></div>
+        <div class="bar"><i class="low" style="width:40%"></i></div>
+        <div class="pwr-s">4<small>/10</small></div>
+        <div class="pwr-ev">客户说"不喜欢"，你回"了解一下"加个😂</div>
+      </div>
+      <div class="pwr-i">
+        <div class="pwr-n">专业稳定力<span>专业呈现，分享表达</span></div>
+        <div class="bar"><i class="low" style="width:40%"></i></div>
+        <div class="pwr-s">4<small>/10</small></div>
+        <div class="pwr-ev">客户问最低价，你答"目前没出过价"</div>
+      </div>
+      <div class="pwr-i">
+        <div class="pwr-n">交互引导力<span>引导话题，对话可持续</span></div>
+        <div class="bar"><i class="low" style="width:40%"></i></div>
+        <div class="pwr-s">4<small>/10</small></div>
+        <div class="pwr-ev">成交明细卡排在给信息前面，先要加微</div>
+      </div>
+    </div>
+
+    <div class="sec-t" style="margin-top:5mm"><span class="no">②</span>归因 · 客户为什么不回了</div>
+    <div class="card">
+      <span class="tag tag-step">② 专业呈现 + ③④顺序反</span>
+      <span class="tag">策略问题</span>
+      <p>「价格很高」「楼中楼不看」是两个能直接用的信号，你都当成要攻克的异议；成交明细卡片在没给任何东西前排到了最前面；结尾你把刚推的房源自己否掉、也没给替代。<em>三处都是顺序问题，不是话术问题。</em></p>
+    </div>
+
+    <div class="sec-t" style="margin-top:5mm"><span class="no">③</span>建议<span class="note">按课件五步法</span></div>
+    <div class="chain">
+      <span class="ch">①响应破冰</span><span class="ar">→</span>
+      <span class="ch is-hit">②专业呈现</span><span class="ar">→</span>
+      <span class="ch">③挖掘需求</span><span class="ar">→</span>
+      <span class="ch">④转化加私</span><span class="ar">→</span>
+      <span class="ch">⑤持续复聊</span>
+    </div>
+    <div class="logic">先回应他问的楼层和价格 → 给同小区成交这种查不到的增量 → 再问要几房、要不要学区 → <b>加私放在最后、并带着资料去</b> → 没成也别断。<b>本段是顺序反了，还多了一处自我否定。</b></div>
+    <div class="quote">上次我说「4 楼这套不合适」，说完就没下文了，是我的问题。<br>我按您的条件重排了一遍：<br>① <b>楼中楼我全部剔掉了</b>，以后不会再推给您，省您时间；<br>② 要 3 房的，我手上 <u>【填实际在卖套数】</u>套，按总价从低到高排好了；<br>③ 榕御那套是 2 房，我先放一边了。<br>您先看这份 3 房清单，还是想让我先去探一下榕御那套业主的价？</div>
+    <div class="steps">
+      <div class="st"><div class="k">今天</div><div class="v">发"楼中楼已剔除 + 3 房清单" <i>→ 先把排除项接住</i></div></div>
+      <div class="st"><div class="k">他回话后</div><div class="v">再谈价格：给同小区近期成交区间，最后才提加微看成交明细</div></div>
+      <div class="st"><div class="k">最该问</div><div class="v">您是以 3 房为主，还是 2 房够用、把预算留给楼层和朝向？</div></div>
+      <div class="st"><div class="k">不要做</div><div class="v">别再问预算，别再追问"楼中楼为什么不喜欢"，别再先甩加微卡片</div></div>
+    </div>
+  </div>
+
+  <!-- ============ 三段共性问题 ============ -->
+  <div class="sec">
+    <div class="sec-t"><span class="no">4</span>三段放在一起看<span class="note">共性问题</span></div>
+    <div class="finds">
+
+      <div class="find">
+        <div class="h">① 客户已经把话说清楚了，你还在确认</div>
+        <p>「<b>我对数字有要求</b>」「<b>楼中楼不看，再低都不要</b>」「<b>我想查看完整户型报告</b>」——三段里客户都主动交底了。<b>主动交底是咨询里最贵的时刻</b>：他给了你偏好，你只要顺着走就行。三段里，这三句话一句都没被接住。</p>
+      </div>
+
+      <div class="find">
+        <div class="h">② 「专业稳定力」是三段唯一全部不及格的一项（2 / 3 / 4）</div>
+        <p>三段加起来，<b>没有一句是贝壳上查不到的</b>。会话一发的是挂牌价和房源卡，会话二发的是一张原户型图，会话三说「目前没出过价」。客户为什么要在十几个经纪人里回你？<b>差别只能出现在贝壳之外的信息里</b>——楼层视野、户型硬伤、同小区真实成交、业主的谈判空间。</p>
+      </div>
+
+      <div class="find">
+        <div class="h">③ 结尾三段都没给"回你的理由"</div>
+        <p>会话一以「希望您理解」收尾（要客户消化你的难处）；会话二发完图就停（无反问）；会话三以「这套也不合适呀」收尾（自己否掉房源且无替代）。<b>三段结尾都没有一句半开放反问。</b>对话不是被客户终止的，是被这三句话终止的。</p>
+      </div>
+
+      <div class="find warn">
+        <div class="h">④ 同一个问题，两段给了完全相反的答案</div>
+        <p>客户问「几楼」：<b>会话三你直接答「15楼」，会话一你说「上面不能说，有限制」。</b>同一个人、同一个平台、同一个问题，两种处理——说明「有限制」不是规则，是当时临时找的挡箭牌。客户不一定识破，但他会得出一个更糟的结论：<b>你不想给。</b></p>
+      </div>
+
+      <div class="find warn">
+        <div class="h">⑤ 一处红线，两处隐性压力</div>
+        <p>「<b>是超出预算吗</b>」是明确的问预算，红线，别再出现。另外两处不容易察觉但同样制造压力：会话一把楼层当成加企微的<b>抵押品</b>，会话三在没给任何信息前先甩加微卡片。<b>加私只能是"给完之后顺手带一句"，不能是"给之前的前置条件"。</b></p>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="chk"><b>已过红线自检：</b>三段成稿均未主动邀约看房 · 未索要联系方式 · 未问预算 · 无虚构数据（<u>方括号里的数字必须填你真实查证过的</u>）</div>
+    <div>IM 聊天诊断</div>
+  </div>
+
+</div>
+</body>
+</html>

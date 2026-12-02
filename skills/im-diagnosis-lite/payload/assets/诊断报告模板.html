@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>线上聊天诊断报告</title>
+<!--
+========================================================================
+  IM聊天诊断 · 报告模板（青绿配色 · 高度自适应，不锁一页）
+========================================================================
+  填写方式：全文共有 23 个 data-field 标记，替换其文本内容即可，
+            不要动 class / 结构 / 样式。
+            换行用 <br>，加粗用 <b>，高亮用 <em>。
+
+  ⚠️ 只有一个字段的原始标签里自带 <b>，替换时必须把「整行连同标签」一起换掉，
+     否则残留的 </b> 会黏在你的文字后面（2026-10-08 实测踩过）：
+       · logic  →  原文字含 <b>本段断在②…</b>
+     （total_note 已改成纯文本，直接用普通替换即可；它只有 30 字，塞标签没意义）
+     正确做法：整行替换，把整个 <div …>…</div> / <p …>…</p> 连标签一起换掉。
+     错误做法：只替换标签之间的文字（非贪婪正则会停在第一个 </b>）。
+
+  ⚠️ 注意：本说明区里的 data-field 全部写成实体（&lt;p data-field="…"&gt;），
+     就是为了不和你自己的字段撞车。如果你写脚本批量填表，正则要认准
+     **第 260 行之后**的真正字段区，别把说明区也替换了（2026-10-08 实测踩过）。
+
+  占位符清单（data-field → 内容 → 字数上限）
+  ------------------------------------------------------------------
+  customer          客户称呼                        10 字
+  meta              来源 · 轮次 · 结束状态            40 字
+  date              诊断日期                         10 字
+  i_score  / i_ev   认知洞察力 分数 / 证据          分数 x/10，证据 ≤25 字
+  e_score  / e_ev   共情锚定力 分数 / 证据
+  p_score  / p_ev   专业稳定力 分数 / 证据
+  g_score  / g_ev   交互引导力 分数 / 证据
+  total             综合分（四维平均，按 10 分制，保留 1 位）  6 字
+  total_note        综合一句评语                       30 字
+  cause_step        断在五步的哪一环（如 ② 专业呈现）   15 字
+  cause_type        归因类型标签（策略问题 / 表达问题 / 事实错误）  15 字
+  cause             归因正文                    ★ 100 字以内
+  chain             五步法链路条：**五环同色 + 只突出没做到的那一环**（2026-10-08 用户定）。
+                    ⚠️ 用户原话：「12345 都是一样的颜色，哪一步如果没有做到，就突出显示」。
+                    所以**不要**给每环分不同颜色（那样一屏四五种色，反而看不出重点）。
+
+                    规则：
+                      · 默认全部 `class="ch"` —— 同一底色，五个一模一样；
+                      · **只有"没做到/卡住"的那一环**额外加 `is-hit`；
+                      · 若一步"勉强做到但很虚"，也可以加 `is-weak`（次要突出）；
+                      · 已走通 / 还没轮到的**一律不加任何 class**，保持同色。
+
+                    例（断在②）：
+                      <span class="ch">①响应破冰</span>
+                      <span class="ch is-hit">②专业呈现</span>
+                      <span class="ch">③挖掘需求</span> ...
+
+                    ⚠️ 基础 `class="ch"` 五个都必须在（不能删）。
+                      verify_report.py 靠它数够 5 个，少一个就报「文字被改过」。
+                    箭头保持 `<span class="ar">` 即可，不用加重。
+                    五个文字不要改：
+                    ①响应破冰 ②专业呈现 ③挖掘需求 ④转化加私 ⑤持续复聊
+  logic             建议·五步法逻辑概括（必写）          60 字
+  reply             建议 · 可直接发送的回复        ★ 100 字以内
+  step1 / step2     下一步第 1 / 第 2 步              各 45 字
+  ask               本阶段最该问的那一个问题            30 字
+  dont              坚决不要做的                      30 字
+
+  ★ = 最关键的两块，务必压在 100 字内。
+  四力打分：每维 10 分满分。进度条宽度 = 分数 × 10%（5 分 → 50%）。
+========================================================================
+-->
+<style>
+  :root{
+    --ink:#0E3A3F;        /* 主文字 深墨青 */
+    --ink-2:#3D6467;      /* 次级文字 */
+    --ink-3:#7C9E9C;      /* 弱文字 */
+    --teal:#00A0AE;       /* 主色 青（色相 185°） */
+    --teal-l:#01B6BD;     /* 主色 青（亮，仅用于填充） */
+    --teal-d:#00868F;     /* 深青，小字用（保证对比度） */
+    --green:#02AB9E;      /* 副色 春绿（色相 175°） */
+    --green-l:#35C4AE;    /* 副色 绿（亮，仅用于填充） */
+    --grn-d:#058E80;      /* 深绿，数字用 */
+    --wash:#EDF9F6;       /* 浅底 薄荷 */
+    --line:#D4EDE7;       /* 分隔线 */
+    --paper:#FFFFFF;
+    --warn:#0B6E63;       /* 提示文字 */
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:#E6F4F0;}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",-apple-system,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- 页面容器 ----------
+     ⚠️ 不锁一页：高度随内容自然生长（原先 min-height:297mm 会把内容限死在一页，
+     且亚像素取整还会让 PDF 多出空页）。内容多就往长里排，别为了塞进一页去删字。 */
+  .page{
+    width:210mm;
+    margin:8mm auto;
+    background:var(--paper);
+    box-shadow:0 4px 24px rgba(0,160,174,.13);
+    padding:12mm 13mm 9mm;
+    display:flex; flex-direction:column;
+  }
+
+  /* ---------- 页头 ---------- */
+  .head{
+    background:linear-gradient(105deg,#00919E 0%,var(--teal-l) 40%,var(--green) 76%,var(--green-l) 100%);
+    border-radius:4mm;
+    padding:6mm 7mm;
+    color:#fff;
+    margin-bottom:6mm;
+  }
+  .head h1{font-size:5.4mm; font-weight:700; letter-spacing:.3mm;}
+  .head .who{font-size:3mm; opacity:.9; font-weight:400; margin-bottom:1.6mm;}
+  .head .who b{font-size:3.6mm; font-weight:700; opacity:1;}
+  .head .sub{font-size:3.1mm; opacity:.85; margin-top:1.6mm; font-weight:400;}
+  .head .row{display:flex; justify-content:space-between; align-items:flex-end;}
+  .head .date{font-size:2.9mm; opacity:.8; font-weight:400;}
+
+  /* ---------- 区块标题 ---------- */
+  .sec{margin-bottom:4.4mm;}
+  .sec-t{
+    display:flex; align-items:center; gap:2.2mm;
+    font-size:3.7mm; font-weight:700; color:var(--teal-d);
+    padding-bottom:1.6mm; border-bottom:1px solid var(--line); margin-bottom:2.9mm;
+  }
+  .sec-t .no{
+    width:5.6mm; height:5.6mm; border-radius:50%; flex:none;
+    background:linear-gradient(135deg,var(--teal),var(--green));
+    color:#fff; font-size:3mm; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .sec-t .note{margin-left:auto; font-size:2.7mm; font-weight:400; color:var(--ink-3);}
+
+  /* ---------- 四力得分 ---------- */
+  .pwr{display:flex; flex-direction:column; gap:2.6mm;}
+  .pwr-i{display:grid; grid-template-columns:26mm 1fr 13mm; align-items:center; gap:3mm;}
+  .pwr-n{font-size:3.2mm; font-weight:600; color:var(--ink);}
+  .pwr-n span{display:block; font-size:2.5mm; font-weight:400; color:var(--ink-3); margin-top:.4mm;}
+  .bar{height:2.6mm; background:var(--wash); border-radius:2mm; overflow:hidden;}
+  .bar i{
+    display:block; height:100%; border-radius:2mm;
+    background:linear-gradient(90deg,var(--teal-l),var(--green-l));
+  }
+  .pwr-s{font-size:3.4mm; font-weight:700; color:var(--grn-d); text-align:right;}
+  .pwr-s small{font-size:2.3mm; color:var(--ink-3); font-weight:400;}
+  .pwr-ev{
+    grid-column:2 / 4; font-size:2.7mm; color:var(--ink-2);
+    margin-top:.6mm; padding-left:.5mm;
+  }
+  .pwr-ev::before{content:"证据 "; color:var(--teal-d); font-weight:600;}
+
+  .total{
+    margin-top:3.4mm; padding:2.8mm 4mm; border-radius:2mm;
+    background:var(--wash); display:flex; align-items:center; gap:3mm;
+  }
+  .total b{font-size:4.4mm; color:var(--teal-d); flex:none;}
+  .total b small{font-size:2.6mm; color:var(--ink-3); font-weight:400;}
+  .total p{font-size:2.8mm; color:var(--ink-2); line-height:1.5;}
+
+  /* ---------- 归因 / 建议 卡片 ---------- */
+  .card{
+    border-radius:3mm; padding:4mm 4.6mm 4.2mm;
+    border-left:1.2mm solid var(--green); background:var(--wash);
+  }
+  .card .tag{
+    display:inline-block; font-size:2.6mm; font-weight:700; color:#fff;
+    background:linear-gradient(135deg,var(--teal),var(--green));
+    padding:.9mm 2.4mm; border-radius:1.4mm; margin-bottom:2.6mm;
+  }
+  .card p{font-size:3.15mm; line-height:1.72; color:var(--ink);}
+  .card p b{color:var(--teal-d);}
+  .card p em{font-style:normal; background:linear-gradient(transparent 62%, #B9E8DD 62%); font-weight:600;}
+
+  .card .tag-step{background:var(--teal-d); margin-right:1.8mm;}
+
+  .logic{
+    font-size:2.95mm; line-height:1.62; color:var(--ink-2);
+    background:var(--wash); border-left:.9mm solid var(--green);
+    border-radius:0 2mm 2mm 0; padding:2.6mm 3.4mm; margin-bottom:3mm;
+  }
+  .logic b{color:var(--teal-d);}
+
+  /* ---------- 建议：五步法链路条（五环同色 + 只突出没做到的那环） ----------
+     设计意图（2026-10-08 用户原话）：
+       「12345 都是一样的颜色，哪一步如果没有做到的话就突出显示」。
+     所以**不做五档分色** —— 五个环节同一底色，整条看起来是一根完整的链子；
+     只有"没做到 / 卡住"的那一环加 `is-hit` 跳出来。
+       · 已走通、还没轮到的 → 一律同色（基础 .ch）
+       · 没做到 / 卡住      → .ch.is-hit   深青实心 + 光晕 + 略放大（唯一重点）
+       · 勉强做到但很虚     → .ch.is-weak  浅青底 + 虚线边（次要，可不用）
+  ------------------------------------------------------------ */
+  .chain{
+    display:flex; align-items:center; flex-wrap:nowrap;
+    gap:1.1mm; margin-bottom:2mm;
+  }
+  /* 基础环：五个共用同一底色 —— 这就是"12345 一样的颜色" */
+  .chain .ch{
+    font-size:2.55mm; font-weight:600; white-space:nowrap; flex:none;
+    padding:.85mm 1.9mm; border-radius:1.4mm;
+    background:#EAF5F3; color:var(--teal-d); border:1px solid #CDE6E2;
+  }
+
+  /* 没做到的那一环 → 突出（整条里唯一跳出来的） */
+  .chain .ch.is-hit{
+    background:var(--teal-d); color:#fff;
+    border:.4mm solid var(--teal-d); font-weight:700;
+    box-shadow:0 0 0 .8mm rgba(0,160,174,.16), 0 .8mm 1.6mm rgba(0,134,143,.28);
+    transform:scale(1.06);
+  }
+
+  /* 勉强做到 → 次要突出（浅青底 + 青绿虚线边），一般不用 */
+  .chain .ch.is-weak{
+    background:#DFF4F1; color:var(--teal-d);
+    border:.3mm dashed var(--teal); font-weight:600;
+  }
+
+  .chain .ar{color:var(--ink-3); font-size:2.4mm; flex:none; opacity:.7;}
+
+  /* ---------- 建议：成稿 + 下一步 ---------- */
+  .quote{
+    background:#fff; border:1px solid var(--line); border-left:.9mm solid var(--teal);
+    border-radius:0 2mm 2mm 0; padding:3.2mm 3.8mm;
+    font-size:3.15mm; line-height:1.75; color:var(--ink);
+  }
+  .quote::before{
+    content:"可直接发送"; display:block;
+    font-size:2.5mm; font-weight:700; color:var(--teal-d);
+    letter-spacing:.4mm; margin-bottom:1.6mm;
+  }
+  .steps{margin-top:3.4mm; display:flex; flex-direction:column; gap:1.9mm;}
+  .st{display:flex; gap:2.6mm; font-size:3mm; line-height:1.6; color:var(--ink-2);}
+  .st .k{
+    flex:none; width:15mm; font-size:2.7mm; font-weight:700; color:var(--grn-d);
+  }
+  .st .v b{color:var(--ink);}
+  .st .v i{font-style:normal; color:var(--ink-3); font-size:2.7mm;}
+
+  .foot{
+    margin-top:auto; padding-top:3mm; border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:2.6mm; color:var(--ink-3);
+  }
+  .foot .chk b{color:var(--teal-d); font-weight:600;}
+
+  /* ---------- 打印（可选，默认不导出 PDF） ---------- */
+  @page{ size:A4 portrait; margin:0; }
+  @media print{
+    html,body{background:#fff;}
+    /* min-height:0 + height:auto → 内容超一页时自然分页，不再靠删字塞进单页 */
+    .page{margin:0; box-shadow:none; width:210mm; min-height:0; height:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ============ 页头 ============ -->
+  <div class="head">
+    <div class="row">
+      <div>
+        <div class="who">客户 · <b data-field="customer">张先生</b></div>
+        <h1>线上聊天诊断报告</h1>
+        <div class="sub" data-field="meta">贝壳进线 · 3 轮 · 客户已读不回</div>
+      </div>
+      <div class="date" data-field="date">2026-09-14</div>
+    </div>
+  </div>
+
+  <!-- ============ ① 四力得分 ============ -->
+  <div class="sec">
+    <div class="sec-t"><span class="no">1</span>四力得分<span class="note">每维 10 分</span></div>
+    <div class="pwr">
+
+      <div class="pwr-i">
+        <div class="pwr-n">认知洞察力<span>倾听洞察，识别痛点</span></div>
+        <div class="bar"><i style="width:50%"></i></div>
+        <div class="pwr-s" data-field="i_score">5<small>/10</small></div>
+        <div class="pwr-ev" data-field="i_ev">客户问了 2 套房，你只回了后一套</div>
+      </div>
+
+      <div class="pwr-i">
+        <div class="pwr-n">共情锚定力<span>尊重接纳，认可同理</span></div>
+        <div class="bar"><i style="width:30%"></i></div>
+        <div class="pwr-s" data-field="e_score">3<small>/10</small></div>
+        <div class="pwr-ev" data-field="e_ev">客户说"太贵了"，你回"贵有贵的道理"</div>
+      </div>
+
+      <div class="pwr-i">
+        <div class="pwr-n">专业稳定力<span>专业呈现，分享表达</span></div>
+        <div class="bar"><i style="width:40%"></i></div>
+        <div class="pwr-s" data-field="p_score">4<small>/10</small></div>
+        <div class="pwr-ev" data-field="p_ev">只报了价格面积，贝壳上都查得到</div>
+      </div>
+
+      <div class="pwr-i">
+        <div class="pwr-n">交互引导力<span>引导话题，对话可持续</span></div>
+        <div class="bar"><i style="width:30%"></i></div>
+        <div class="pwr-s" data-field="g_score">3<small>/10</small></div>
+        <div class="pwr-ev" data-field="g_ev">第一条就问预算和面积，客户没接</div>
+      </div>
+
+    </div>
+    <div class="total">
+      <b data-field="total">3.8<small> / 10</small></b>
+      <p data-field="total_note">四力整体偏低，共情锚定力和交互引导力是本期最该补的两块。</p>
+    </div>
+  </div>
+
+  <!-- ============ ② 归因 ============ -->
+  <div class="sec">
+    <div class="sec-t"><span class="no">2</span>归因 · 客户为什么不回了</div>
+    <div class="card">
+      <span class="tag tag-step" data-field="cause_step">② 专业呈现</span>
+      <span class="tag" data-field="cause_type">策略问题</span>
+      <p data-field="cause">你直接报了挂牌价并强调"性价比高"——这条信息客户在贝壳上看得见，<em>回复没有增量</em>，对话对他就没有价值。他同时在跟十几个经纪人聊，回你没有理由。</p>
+    </div>
+  </div>
+
+  <!-- ============ ③ 建议 ============ -->
+  <div class="sec">
+    <div class="sec-t"><span class="no">3</span>建议<span class="note">按课件五步法</span></div>
+    <div class="chain" data-field="chain">
+      <span class="ch">①响应破冰</span><span class="ar">→</span>
+      <span class="ch is-hit">②专业呈现</span><span class="ar">→</span>
+      <span class="ch">③挖掘需求</span><span class="ar">→</span>
+      <span class="ch">④转化加私</span><span class="ar">→</span>
+      <span class="ch">⑤持续复聊</span>
+    </div>
+    <div class="logic" data-field="logic">先回应客户 → 给专业增量 → 了解购房背景 → 价值前置加私 → 没转化就持续复聊。<b>本段断在②专业呈现，重点是补增量。</b></div>
+    <div class="quote" data-field="reply">您关心的是这套到底值多少，说明它已经进您备选了。我不空说，直接给您看实的：这小区近半年成交 12 套，成交价、楼层、装修我做了张对比表，挂牌和真实成交差多少一目了然。您先看表，还是我先讲讲它排什么位置？</div>
+
+    <div class="steps">
+      <div class="st">
+        <div class="k">今天</div>
+        <div class="v" data-field="step1">把成交对比表发过去 <i>→ 看他是否继续追问数字</i></div>
+      </div>
+      <div class="st">
+        <div class="k">他回话后</div>
+        <div class="v" data-field="step2">只问一句"您是担心买贵，还是在几套之间比？"</div>
+      </div>
+      <div class="st">
+        <div class="k">最该问</div>
+        <div class="v" data-field="ask">您是担心买贵了，还是在几套之间做选择？</div>
+      </div>
+      <div class="st">
+        <div class="k">不要做</div>
+        <div class="v" data-field="dont">不要再问预算，也不要提看房</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 页脚 ============ -->
+  <div class="foot">
+    <div class="chk"><b>已过红线自检：</b>未主动邀约看房 · 未索要联系方式 · 未问预算 · 无虚构数据</div>
+    <div>IM聊天诊断</div>
+  </div>
+
+</div>
+</body>
+</html>
